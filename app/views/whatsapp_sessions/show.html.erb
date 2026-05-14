@@ -1,0 +1,72 @@
+<div class="max-w-xl mx-auto">
+  <div class="mb-8">
+    <h1 class="text-2xl font-bold text-gray-900">Koneksi WhatsApp</h1>
+    <p class="text-gray-500 text-sm mt-1">Hubungkan nomor WhatsApp kamu untuk mulai blast.</p>
+  </div>
+
+  <div class="bg-white rounded-2xl border border-gray-200 p-8 text-center">
+    <% if @session.connected? %>
+      <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+        <svg class="w-10 h-10 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+      </div>
+      <h2 class="text-xl font-bold text-gray-900 mb-2">WhatsApp Terhubung</h2>
+      <% if @session.phone_number.present? %>
+        <p class="text-gray-500 mb-6">Nomor: <span class="font-semibold text-gray-800"><%= @session.phone_number %></span></p>
+      <% end %>
+      <%= button_to "Putuskan Koneksi", whatsapp_session_path, method: :delete,
+          class: "bg-red-50 text-red-600 border border-red-200 font-semibold px-6 py-2 rounded-lg hover:bg-red-100 transition text-sm",
+          data: { confirm: "Yakin ingin memutus koneksi WhatsApp?" } %>
+
+    <% elsif @session.connecting? %>
+      <h2 class="text-xl font-bold text-gray-900 mb-2">Scan QR Code</h2>
+      <p class="text-gray-500 text-sm mb-6">Buka WhatsApp di HP kamu → Perangkat Tertaut → Tautkan Perangkat</p>
+
+      <div id="qr-container" class="flex justify-center mb-6">
+        <% if @session.qr_code.present? %>
+          <img src="<%= @session.qr_code %>" alt="QR Code" class="w-64 h-64 border-2 border-gray-200 rounded-xl" />
+        <% else %>
+          <div class="w-64 h-64 border-2 border-dashed border-gray-300 rounded-xl flex items-center justify-center">
+            <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-green-500"></div>
+          </div>
+        <% end %>
+      </div>
+
+      <p class="text-xs text-gray-400 mb-4" id="qr-status">QR code akan diperbarui otomatis...</p>
+
+      <script>
+        let qrInterval = setInterval(function() {
+          fetch('<%= refresh_qr_whatsapp_session_path %>', {
+            method: 'POST',
+            headers: {
+              'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content,
+              'Content-Type': 'application/json'
+            }
+          })
+          .then(r => r.json())
+          .then(data => {
+            if (data.status === 'connected') {
+              clearInterval(qrInterval);
+              window.location.reload();
+            } else if (data.qr_code) {
+              document.querySelector('#qr-container img') &&
+                (document.querySelector('#qr-container img').src = data.qr_code);
+            }
+          });
+        }, 3000);
+      </script>
+
+    <% else %>
+      <div class="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+        <svg class="w-10 h-10 text-gray-400" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413z"/></svg>
+      </div>
+      <h2 class="text-xl font-bold text-gray-900 mb-2">WhatsApp Belum Terhubung</h2>
+      <p class="text-gray-500 text-sm mb-8">Klik tombol di bawah untuk memulai proses koneksi via QR code.</p>
+      <%= button_to "Hubungkan WhatsApp", whatsapp_session_path, method: :post,
+          class: "bg-green-500 hover:bg-green-600 text-white font-bold px-8 py-3 rounded-xl transition shadow-sm" %>
+    <% end %>
+  </div>
+
+  <div class="mt-6 bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-700">
+    <strong>Catatan:</strong> Koneksi WhatsApp Web menggunakan browser otomatis di server. Pastikan nomor WA kamu tidak digunakan di perangkat lain secara bersamaan.
+  </div>
+</div>

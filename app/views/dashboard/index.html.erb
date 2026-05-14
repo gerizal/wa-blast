@@ -1,0 +1,80 @@
+<div class="max-w-5xl mx-auto">
+  <div class="mb-8">
+    <h1 class="text-2xl font-bold text-gray-900">Dashboard</h1>
+    <p class="text-gray-500 text-sm mt-1">Selamat datang, <%= current_user.name %>!</p>
+  </div>
+
+  <!-- Stats -->
+  <div class="grid grid-cols-4 gap-6 mb-8">
+    <div class="bg-white rounded-2xl border border-gray-200 p-6">
+      <p class="text-sm text-gray-500">Total Kontak</p>
+      <p class="text-3xl font-extrabold text-gray-900 mt-1"><%= @total_contacts %></p>
+    </div>
+    <div class="bg-white rounded-2xl border border-gray-200 p-6">
+      <p class="text-sm text-gray-500">Total Campaign</p>
+      <p class="text-3xl font-extrabold text-gray-900 mt-1"><%= @total_campaigns %></p>
+    </div>
+    <div class="bg-white rounded-2xl border border-gray-200 p-6">
+      <p class="text-sm text-gray-500">Total Terkirim</p>
+      <p class="text-3xl font-extrabold text-green-600 mt-1"><%= @total_sent %></p>
+    </div>
+    <div class="bg-white rounded-2xl border border-gray-200 p-6">
+      <p class="text-sm text-gray-500">Status WA</p>
+      <% if @whatsapp_session&.connected? %>
+        <span class="inline-flex items-center gap-1 mt-2 text-green-700 font-semibold text-sm"><span class="w-2 h-2 bg-green-500 rounded-full"></span> Terhubung</span>
+      <% else %>
+        <span class="inline-flex items-center gap-1 mt-2 text-gray-500 font-semibold text-sm"><span class="w-2 h-2 bg-gray-400 rounded-full"></span> Belum Terhubung</span>
+      <% end %>
+    </div>
+  </div>
+
+  <!-- WA Connect Banner -->
+  <% unless @whatsapp_session&.connected? %>
+    <div class="bg-amber-50 border border-amber-200 rounded-2xl p-6 mb-8 flex items-center justify-between">
+      <div>
+        <p class="font-semibold text-amber-800">WhatsApp belum terhubung</p>
+        <p class="text-sm text-amber-600 mt-1">Hubungkan WhatsApp kamu untuk mulai blast pesan.</p>
+      </div>
+      <%= link_to "Hubungkan Sekarang", whatsapp_session_path, class: "bg-amber-500 text-white font-semibold px-5 py-2 rounded-lg text-sm hover:bg-amber-600 transition" %>
+    </div>
+  <% end %>
+
+  <!-- Recent Campaigns -->
+  <div class="bg-white rounded-2xl border border-gray-200">
+    <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200">
+      <h2 class="font-semibold text-gray-900">Campaign Terbaru</h2>
+      <%= link_to "Lihat Semua", campaigns_path, class: "text-sm text-green-600 hover:underline" %>
+    </div>
+    <% if @campaigns.empty? %>
+      <div class="py-12 text-center text-gray-400">
+        <p class="text-sm">Belum ada campaign. <%= link_to "Buat campaign pertama", new_campaign_path, class: "text-green-600 underline" %></p>
+      </div>
+    <% else %>
+      <div class="divide-y divide-gray-100">
+        <% @campaigns.each do |c| %>
+          <div class="flex items-center justify-between px-6 py-4">
+            <div>
+              <p class="font-medium text-gray-900"><%= c.name %></p>
+              <p class="text-xs text-gray-400 mt-0.5"><%= c.created_at.strftime("%d %b %Y") %></p>
+            </div>
+            <div class="flex items-center gap-4">
+              <div class="text-right">
+                <p class="text-sm text-gray-600"><%= c.sent_count %>/<%= c.total_count %> terkirim</p>
+                <div class="w-24 h-1.5 bg-gray-100 rounded-full mt-1">
+                  <div class="h-1.5 bg-green-500 rounded-full" style="width: <%= c.progress_percent %>%"></div>
+                </div>
+              </div>
+              <span class="text-xs px-2 py-1 rounded-full font-medium
+                <%= c.completed? ? 'bg-green-100 text-green-700' :
+                    c.running? ? 'bg-blue-100 text-blue-700' :
+                    c.failed? ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-600' %>">
+                <%= c.status.capitalize %>
+              </span>
+              <%= link_to "Detail", campaign_path(c), class: "text-xs text-gray-500 hover:text-gray-900" %>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+</div>

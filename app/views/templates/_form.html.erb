@@ -1,0 +1,51 @@
+<%= form_with model: template, class: "space-y-5", multipart: true do |f| %>
+  <% if template.errors.any? %>
+    <div class="bg-red-50 border border-red-200 rounded-lg p-4 text-sm text-red-700">
+      <% template.errors.full_messages.each do |msg| %><p><%= msg %></p><% end %>
+    </div>
+  <% end %>
+
+  <div>
+    <%= f.label :name, "Nama Template", class: "block text-sm font-medium text-gray-700 mb-1.5" %>
+    <%= f.text_field :name, class: "w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:ring-2 focus:ring-green-500 outline-none", placeholder: "Contoh: Promo Lebaran" %>
+  </div>
+
+  <div>
+    <%= f.label :body, "Isi Pesan", class: "block text-sm font-medium text-gray-700 mb-1.5" %>
+    <%= f.text_area :body, rows: 6, class: "w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:ring-2 focus:ring-green-500 outline-none resize-none", placeholder: "Halo! Kami punya penawaran spesial untuk kamu..." %>
+    <p class="text-xs text-gray-400 mt-1">Gunakan {nama} untuk personalisasi nama kontak</p>
+  </div>
+
+  <div>
+    <%= f.label :media_type, "Tipe Media", class: "block text-sm font-medium text-gray-700 mb-1.5" %>
+    <%= f.select :media_type, [["Teks saja", "text_only"], ["Gambar (JPG/PNG)", "image"], ["Video (MP4)", "video"], ["Dokumen (PDF/DOCX)", "document"]],
+        {}, class: "w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:ring-2 focus:ring-green-500 outline-none" %>
+  </div>
+
+  <div id="media-upload">
+    <%= f.label :media_file, "Upload File Media", class: "block text-sm font-medium text-gray-700 mb-1.5" %>
+    <%= f.file_field :media_file, class: "text-sm text-gray-600" %>
+    <% if template.media_file.present? %>
+      <p class="text-xs text-green-600 mt-1">File saat ini: <%= template.media_file %></p>
+    <% end %>
+  </div>
+
+  <div class="flex items-center gap-2">
+    <%= f.check_box :is_public, class: "w-4 h-4 text-green-500 rounded" %>
+    <%= f.label :is_public, "Jadikan template publik (bisa digunakan pengguna lain)", class: "text-sm text-gray-700" %>
+  </div>
+
+  <div class="flex gap-3 pt-2">
+    <%= f.submit template.new_record? ? "Simpan Template" : "Perbarui Template",
+        class: "bg-green-500 hover:bg-green-600 text-white font-semibold px-6 py-2.5 rounded-lg text-sm transition cursor-pointer" %>
+    <%= link_to "Batal", templates_path, class: "text-sm text-gray-500 hover:text-gray-900 py-2.5 px-4" %>
+  </div>
+<% end %>
+
+<script>
+  document.querySelector('[name="template[media_type]"]').addEventListener('change', function() {
+    document.getElementById('media-upload').style.display = this.value === 'text_only' ? 'none' : 'block';
+  });
+  document.getElementById('media-upload').style.display =
+    document.querySelector('[name="template[media_type]"]').value === 'text_only' ? 'none' : 'block';
+</script>

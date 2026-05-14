@@ -1,0 +1,63 @@
+<div class="max-w-5xl mx-auto">
+  <div class="flex items-center justify-between mb-8">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-900">Campaign Blast</h1>
+      <p class="text-gray-500 text-sm mt-1">Kelola semua campaign WhatsApp blast kamu</p>
+    </div>
+    <%= link_to "Buat Campaign", new_campaign_path, class: "bg-green-500 hover:bg-green-600 text-white font-semibold px-5 py-2 rounded-lg text-sm transition" %>
+  </div>
+
+  <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden">
+    <% if @campaigns.empty? %>
+      <div class="py-16 text-center text-gray-400">
+        <svg class="w-12 h-12 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/></svg>
+        <p class="text-sm">Belum ada campaign. <%= link_to "Buat campaign blast", new_campaign_path, class: "text-green-600 underline" %></p>
+      </div>
+    <% else %>
+      <table class="w-full">
+        <thead class="bg-gray-50 border-b border-gray-200">
+          <tr>
+            <th class="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Nama</th>
+            <th class="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Template</th>
+            <th class="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Progres</th>
+            <th class="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Status</th>
+            <th class="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Dibuat</th>
+            <th class="px-6 py-3"></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          <% @campaigns.each do |c| %>
+            <tr class="hover:bg-gray-50">
+              <td class="px-6 py-4 font-medium text-gray-900"><%= c.name %></td>
+              <td class="px-6 py-4 text-sm text-gray-600"><%= c.template.name %></td>
+              <td class="px-6 py-4">
+                <div class="flex items-center gap-2">
+                  <div class="w-20 h-1.5 bg-gray-100 rounded-full">
+                    <div class="h-1.5 bg-green-500 rounded-full" style="width: <%= c.progress_percent %>%"></div>
+                  </div>
+                  <span class="text-xs text-gray-500"><%= c.sent_count %>/<%= c.total_count %></span>
+                </div>
+              </td>
+              <td class="px-6 py-4">
+                <span class="text-xs px-2 py-1 rounded-full font-medium
+                  <%= c.completed? ? 'bg-green-100 text-green-700' :
+                      c.running? ? 'bg-blue-100 text-blue-700' :
+                      c.paused? ? 'bg-yellow-100 text-yellow-700' :
+                      c.failed? ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-600' %>">
+                  <%= { 'draft' => 'Draft', 'running' => 'Berjalan', 'paused' => 'Dijeda', 'completed' => 'Selesai', 'failed' => 'Gagal' }[c.status] %>
+                </span>
+              </td>
+              <td class="px-6 py-4 text-sm text-gray-400"><%= c.created_at.strftime("%d %b %Y") %></td>
+              <td class="px-6 py-4 text-right">
+                <%= link_to "Detail", campaign_path(c), class: "text-sm text-green-600 hover:underline" %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+      <div class="px-6 py-4 border-t border-gray-100">
+        <%= paginate @campaigns %>
+      </div>
+    <% end %>
+  </div>
+</div>
