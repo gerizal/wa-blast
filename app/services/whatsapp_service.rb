@@ -18,13 +18,13 @@ class WhatsappService
 
   def connect_and_get_qr
     FileUtils.mkdir_p(@profile_dir)
-    options = chrome_options
-    @driver = Selenium::WebDriver.for(:chrome, options: options)
+    ensure_display
+    @driver = Selenium::WebDriver.for(:chrome, options: chrome_options)
+    mask_webdriver(@driver)
     @driver.navigate.to("https://web.whatsapp.com")
 
     session = WhatsappSession.find_by!(user_id: @user_id)
 
-    # Wait for QR code or main app
     60.times do
       break if session.reload.disconnected?
 
@@ -47,8 +47,9 @@ class WhatsappService
   end
 
   def send_message(phone_number, message, media_path: nil)
-    options = chrome_options
-    @driver = Selenium::WebDriver.for(:chrome, options: options)
+    ensure_display
+    @driver = Selenium::WebDriver.for(:chrome, options: chrome_options)
+    mask_webdriver(@driver)
     @driver.navigate.to("https://web.whatsapp.com")
 
     wait = Selenium::WebDriver::Wait.new(timeout: 30)
@@ -86,12 +87,54 @@ class WhatsappService
     opts.add_argument("--no-sandbox")
     opts.add_argument("--disable-dev-shm-usage")
     opts.add_argument("--disable-gpu")
-    opts.add_argument("--headless=new")
-    opts.add_argument("--window-size=1280,720")
+    opts.add_argument("--window-size=1366,768")
     opts.add_argument("--user-data-dir=#{@profile_dir}")
+
+    # Sembunyikan tanda-tanda automation dari WhatsApp
     opts.add_argument("--disable-blink-features=AutomationControlled")
-    opts.add_argument("--user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
+    opts.add_argument("--disable-infobars")
+    opts.add_argument("--disable-extensions")
+    opts.add_argument("--no-first-run")
+    opts.add_argument("--no-default-browser-check")
+    opts.add_argument("--user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/#{chrome_major_version}.0.0.0 Safari/537.36")
+
+    # Gunakan Xvfb display, bukan headless — WhatsApp mendeteksi headless Chrome
+    unless display_available?
+      opts.add_argument("--headless=chrome")
+    end
+
     opts
+  end
+
+  def ensure_display
+    return if display_available?
+    display_num = 99 + @user_id
+    unless system("DISPLAY=:#{display_num} xdpyinfo > /dev/null 2>&1")
+      system("Xvfb :#{display_num} -screen 0 1366x768x24 -ac +extension GLX +render -noreset > /dev/null 2>&1 &")
+      sleep 1
+    end
+    ENV["DISPLAY"] = ":#{display_num}"
+  end
+
+  def display_available?
+    ENV["DISPLAY"].present?
+  end
+
+  def chrome_major_version
+    `google-chrome --version 2>/dev/null`.match(/(\d+)/)[1]
+  rescue
+    "120"
+  end
+
+  def mask_webdriver(driver)
+    driver.execute_cdp("Page.addScriptToEvaluateOnNewDocument", source: <<~JS)
+      Object.defineProperty(navigator, 'webdriver', { get: () => undefined });
+      Object.defineProperty(navigator, 'plugins', { get: () => [1, 2, 3, 4, 5] });
+      Object.defineProperty(navigator, 'languages', { get: () => ['id-ID', 'id', 'en-US', 'en'] });
+      window.chrome = { runtime: {} };
+    JS
+  rescue => e
+    Rails.logger.warn("CDP mask failed: #{e.message}")
   end
 
   def find_qr_element

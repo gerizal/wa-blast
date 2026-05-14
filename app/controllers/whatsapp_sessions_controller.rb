@@ -4,6 +4,10 @@ class WhatsappSessionsController < ApplicationController
   end
 
   def create
+    # Bersihkan Chrome profile lama supaya QR fresh
+    profile_dir = Rails.root.join("storage", "wa_profiles", current_user.id.to_s)
+    FileUtils.rm_rf(profile_dir) if profile_dir.exist?
+
     session = current_user.whatsapp_session || current_user.build_whatsapp_session
     session.update!(status: :connecting, qr_code: nil)
     WhatsappConnectJob.perform_later(current_user.id)
