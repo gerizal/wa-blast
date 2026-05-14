@@ -7,7 +7,7 @@ class CampaignsController < ApplicationController
 
   def new
     @campaign = current_user.campaigns.build
-    @templates = current_user.templates.order(:name)
+    @templates = available_templates
     @contacts = current_user.contacts.order(:name)
   end
 
@@ -22,7 +22,7 @@ class CampaignsController < ApplicationController
       end
       redirect_to @campaign, notice: "Campaign berhasil dibuat."
     else
-      @templates = current_user.templates.order(:name)
+      @templates = available_templates
       @contacts = current_user.contacts.order(:name)
       render :new, status: :unprocessable_entity
     end
@@ -33,7 +33,7 @@ class CampaignsController < ApplicationController
   end
 
   def edit
-    @templates = current_user.templates.order(:name)
+    @templates = available_templates
     @contacts = current_user.contacts.order(:name)
     @selected_contact_ids = @campaign.campaign_contacts.pluck(:contact_id)
   end
@@ -49,7 +49,7 @@ class CampaignsController < ApplicationController
       end
       redirect_to @campaign, notice: "Campaign diperbarui."
     else
-      @templates = current_user.templates.order(:name)
+      @templates = available_templates
       @contacts = current_user.contacts.order(:name)
       render :edit, status: :unprocessable_entity
     end
@@ -84,6 +84,10 @@ class CampaignsController < ApplicationController
   end
 
   private
+
+  def available_templates
+    Template.includes(:user).where(user: current_user).or(Template.where(is_public: true)).order(:name)
+  end
 
   def set_campaign
     @campaign = current_user.campaigns.find(params[:id])

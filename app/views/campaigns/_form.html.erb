@@ -17,8 +17,13 @@
         Belum ada template. <%= link_to "Buat template dulu", new_template_path, class: "underline" %>
       </div>
     <% else %>
-      <%= f.select :template_id, templates.map { |t| [t.name, t.id] }, { include_blank: "Pilih template..." },
-          class: "w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:ring-2 focus:ring-green-500 outline-none" %>
+      <%= f.select :template_id,
+            grouped_options_for_select([
+              ["Template Saya", templates.select { |t| t.user_id == current_user.id }.map { |t| [t.name, t.id] }],
+              ["Template Publik", templates.select { |t| t.user_id != current_user.id }.map { |t| ["#{t.name} (by #{t.user.name})", t.id] }]
+            ], campaign.template_id),
+            { include_blank: "Pilih template..." },
+            class: "w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:ring-2 focus:ring-green-500 outline-none" %>
     <% end %>
   </div>
 
