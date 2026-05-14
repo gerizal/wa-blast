@@ -4,13 +4,9 @@ class WhatsappSessionsController < ApplicationController
   end
 
   def create
-    # Bersihkan Chrome profile lama supaya QR fresh
-    profile_dir = Rails.root.join("storage", "wa_profiles", current_user.id.to_s)
-    FileUtils.rm_rf(profile_dir) if profile_dir.exist?
-
     session = current_user.whatsapp_session || current_user.build_whatsapp_session
     session.update!(status: :connecting, qr_code: nil)
-    WhatsappConnectJob.perform_later(current_user.id)
+    WhatsappService.connect(current_user.id)
     redirect_to whatsapp_session_path, notice: "Menghubungkan WhatsApp..."
   end
 
@@ -24,13 +20,19 @@ class WhatsappSessionsController < ApplicationController
   end
 
   def refresh_qr
-    ws = current_user.whatsapp_session&.reload
-    if ws&.connecting?
-      render json: { qr_code: ws.qr_code, status: ws.status }
-    elsif ws&.connected?
-      render json: { status: "connected" }
-    else
-      render json: { status: ws&.status || "disconnected" }
+    # Ambil status langsung dari Node.js WA service
+    data = WhatsappService.status(current_user.id)
+
+    ws = current_user.whatsapp_session || current_user.build_whatsapp_session(status: :connecting)
+
+    if data["status"] == "connected" && !ws.connected?
+      ws.update!(status: :connected, qr_code: nil)
+    elsif data["status"] == "connecting" && data["qr_code"].present?
+      ws.update!(qr_code: data["qr_code"])
+    elsif data["status"] == "failed"
+      ws.update!(status: :failed)
     end
+
+    render json: { status: data["status"], qr_code: data["qr_code"] }
   end
 end

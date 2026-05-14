@@ -14,11 +14,14 @@ class WaBlastJob < ApplicationJob
       break if campaign.reload.paused? || campaign.reload.failed?
 
       phone = cc.contact.phone_number
-      success = WhatsappService.new(campaign.user_id).send_message(
+      result = WhatsappService.send_message(
+        campaign.user_id,
         phone,
         template.body,
-        media_path: media_path
+        media_path: media_path,
+        media_type: template.media_type
       )
+      success = result["ok"] == true
 
       if success
         cc.update!(status: :sent, sent_at: Time.current)

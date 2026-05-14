@@ -37,9 +37,6 @@ gem "carrierwave", "~> 3.0"
 # Background jobs
 gem "sidekiq"
 
-# Selenium for WhatsApp Web automation
-gem "selenium-webdriver"
-
 # CSV parsing for contact import
 gem "csv"
 
