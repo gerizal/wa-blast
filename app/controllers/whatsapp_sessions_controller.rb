@@ -20,9 +20,11 @@ class WhatsappSessionsController < ApplicationController
   end
 
   def refresh_qr
-    ws = current_user.whatsapp_session
+    ws = current_user.whatsapp_session&.reload
     if ws&.connecting?
       render json: { qr_code: ws.qr_code, status: ws.status }
+    elsif ws&.connected?
+      render json: { status: "connected" }
     else
       render json: { status: ws&.status || "disconnected" }
     end

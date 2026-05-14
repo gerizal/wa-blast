@@ -23,35 +23,49 @@
 
       <div id="qr-container" class="flex justify-center mb-6">
         <% if @session.qr_code.present? %>
-          <img src="<%= @session.qr_code %>" alt="QR Code" class="w-64 h-64 border-2 border-gray-200 rounded-xl" />
+          <img id="qr-image" src="<%= @session.qr_code %>" alt="QR Code" class="w-64 h-64 border-2 border-gray-200 rounded-xl" />
         <% else %>
-          <div class="w-64 h-64 border-2 border-dashed border-gray-300 rounded-xl flex items-center justify-center">
+          <div id="qr-spinner" class="w-64 h-64 border-2 border-dashed border-gray-300 rounded-xl flex flex-col items-center justify-center gap-3">
             <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-green-500"></div>
+            <p class="text-xs text-gray-400">Membuka WhatsApp Web...</p>
           </div>
         <% end %>
       </div>
 
-      <p class="text-xs text-gray-400 mb-4" id="qr-status">QR code akan diperbarui otomatis...</p>
+      <p class="text-xs text-gray-400 mb-4" id="qr-status">QR code akan diperbarui otomatis setiap 3 detik</p>
 
       <script>
+        const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
+
+        function updateQR(qrData) {
+          const container = document.getElementById('qr-container');
+          const existing = document.getElementById('qr-image');
+          if (existing) {
+            existing.src = qrData;
+          } else {
+            container.innerHTML = '<img id="qr-image" src="' + qrData + '" alt="QR Code" class="w-64 h-64 border-2 border-gray-200 rounded-xl" />';
+          }
+          document.getElementById('qr-status').textContent = 'Scan QR code dengan WhatsApp di HP kamu';
+        }
+
         let qrInterval = setInterval(function() {
           fetch('<%= refresh_qr_whatsapp_session_path %>', {
             method: 'POST',
-            headers: {
-              'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content,
-              'Content-Type': 'application/json'
-            }
+            headers: { 'X-CSRF-Token': csrfToken, 'Content-Type': 'application/json' }
           })
           .then(r => r.json())
           .then(data => {
             if (data.status === 'connected') {
               clearInterval(qrInterval);
               window.location.reload();
+            } else if (data.status === 'failed') {
+              clearInterval(qrInterval);
+              document.getElementById('qr-status').textContent = 'Koneksi gagal. Coba lagi.';
             } else if (data.qr_code) {
-              document.querySelector('#qr-container img') &&
-                (document.querySelector('#qr-container img').src = data.qr_code);
+              updateQR(data.qr_code);
             }
-          });
+          })
+          .catch(() => {});
         }, 3000);
       </script>
 
