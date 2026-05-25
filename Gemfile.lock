@@ -87,7 +87,7 @@ GEM
     brakeman (8.0.4)
       racc
     builder (3.3.0)
-    carrierwave (3.1.2)
+    carrierwave (3.1.3)
       activemodel (>= 6.0.0)
       activesupport (>= 6.0.0)
       addressable (~> 2.6)
@@ -380,7 +380,7 @@ DEPENDENCIES
   bcrypt (~> 3.1.7)
   bootsnap
   brakeman
-  carrierwave (~> 3.0)
+  carrierwave (~> 3.1)
   csv
   debug
   devise

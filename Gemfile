@@ -29,7 +29,7 @@ gem "bcrypt", "~> 3.1.7"
 gem "devise"
 
 # File upload
-gem "carrierwave", "~> 3.0"
+gem "carrierwave", "~> 3.1"
 
 # Background jobs
 gem "sidekiq"
